@@ -1,0 +1,751 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Cartoon Hangman</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background:
+        radial-gradient(circle at top, #344c87, transparent 55%),
+        linear-gradient(135deg, #10152f, #251344, #101b36);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.game {
+    width: 100%;
+    max-width: 650px;
+    padding: 25px;
+    text-align: center;
+    border-radius: 25px;
+    background: linear-gradient(145deg, #303c70, #171d40);
+    box-shadow: 0 25px 60px #0009,
+                inset 0 2px 3px #ffffff30;
+    border: 1px solid #ffffff30;
+}
+
+h1 {
+    font-size: 35px;
+    margin: 0;
+    color: #75eaff;
+    text-shadow: 0 4px 15px #00d9ff70;
+}
+
+.subtitle {
+    color: #c3c9ed;
+    margin-bottom: 20px;
+}
+
+.stats {
+    display: flex;
+    gap: 10px;
+}
+
+.stat {
+    flex: 1;
+    padding: 12px 5px;
+    border-radius: 14px;
+    background: linear-gradient(145deg,#48568d,#252d58);
+    box-shadow: 0 5px 10px #0005,
+                inset 0 1px 2px #ffffff30;
+}
+
+.stat span {
+    display: block;
+    font-size: 11px;
+    color: #c9d4ff;
+}
+
+.stat strong {
+    display: block;
+    font-size: 25px;
+    color: #65e8ff;
+}
+
+.scene {
+    margin: 22px 0;
+    padding: 10px;
+    border-radius: 20px;
+    background: linear-gradient(145deg,#17213e,#283963);
+    box-shadow: inset 0 8px 20px #0006,
+                0 8px 15px #0004;
+    perspective: 900px;
+}
+
+svg {
+    width: 100%;
+    max-width: 340px;
+    height: 280px;
+    overflow: visible;
+}
+
+.wood {
+    stroke: url(#wood);
+    stroke-width: 13;
+    stroke-linecap: round;
+    fill: none;
+    filter: drop-shadow(4px 6px 3px #0008);
+}
+
+.rope {
+    stroke: #d9bb80;
+    stroke-width: 4;
+    fill: none;
+    filter: drop-shadow(2px 3px 2px #0008);
+}
+
+.part {
+    opacity: 0;
+    transition: opacity .5s, transform .5s;
+}
+
+.part.show {
+    opacity: 1;
+}
+
+.character {
+    transform-origin: 180px 120px;
+    animation: swing 3s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+}
+
+#word {
+    font-size: clamp(23px,6vw,34px);
+    letter-spacing: 7px;
+    font-weight: bold;
+    color: #72eaff;
+    margin: 25px 0;
+    overflow-wrap: anywhere;
+    text-shadow: 0 3px 10px #00dfff55;
+}
+
+#message {
+    min-height: 28px;
+    color: #ffd76a;
+    font-weight: bold;
+}
+
+.keyboard {
+    display: grid;
+    grid-template-columns: repeat(7,1fr);
+    gap: 7px;
+    margin: 20px 0;
+}
+
+.keyboard button {
+    padding: 12px 2px;
+    border: 1px solid #ffffff30;
+    border-radius: 9px;
+    background: linear-gradient(145deg,#7776ed,#4435a0);
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #292365,
+                0 6px 9px #0005;
+    transition: .2s;
+}
+
+.keyboard button:hover:not(:disabled) {
+    transform: translateY(-3px);
+    background: linear-gradient(145deg,#33d9ed,#4767e8);
+}
+
+.keyboard button:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #292365;
+}
+
+.keyboard button:disabled {
+    opacity: .3;
+    cursor: not-allowed;
+}
+
+.keyboard button.correct {
+    background: #169e70;
+}
+
+.keyboard button.wrong {
+    background: #bd3c59;
+}
+
+.actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.action {
+    padding: 13px 22px;
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #0005;
+}
+
+.new-game {
+    background: linear-gradient(135deg,#08b9d7,#3568ec);
+}
+
+.sound {
+    background: linear-gradient(135deg,#a344d8,#e0449d);
+}
+
+.action:hover {
+    filter: brightness(1.15);
+}
+
+.footer {
+    margin-top: 22px;
+    color: #aeb9e8;
+    font-size: 12px;
+}
+
+@media(max-width:400px) {
+    .game { padding: 16px; }
+    .keyboard { gap: 5px; }
+    .keyboard button { padding: 10px 1px; }
+}
+
+/* Home screen and category selector */
+.home-screen{width:100%;max-width:650px;padding:30px;text-align:center;border-radius:25px;background:linear-gradient(145deg,#303c70,#171d40);box-shadow:0 25px 60px #0009,inset 0 2px 3px #ffffff30;border:1px solid #ffffff30}
+.home-screen h1{font-size:clamp(32px,7vw,48px);margin:8px 0;color:#75eaff}
+.home-screen .hero-icon{font-size:64px;margin-bottom:8px}
+.home-screen .subtitle{margin:8px 0 24px}
+.category-panel{margin:24px 0;padding:20px;border-radius:18px;background:linear-gradient(145deg,#17213e,#283963);text-align:left}
+.category-panel label{display:block;font-weight:800;color:#72eaff;margin-bottom:10px;letter-spacing:1px}
+.category-panel select{width:100%;padding:14px;border-radius:11px;border:1px solid #ffffff55;background:#303c70;color:white;font-size:16px;outline:none}
+.category-note{font-size:12px;color:#c3c9ed;margin:10px 0 0}
+.home-buttons{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.home-btn{min-width:150px;padding:14px 22px;border:0;border-radius:12px;color:white;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 5px 0 #0005}
+.start-btn{background:linear-gradient(135deg,#08b9d7,#3568ec)}
+.help-btn{background:linear-gradient(135deg,#a344d8,#e0449d)}
+.home-btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.home-screen .footer{margin-top:25px}
+#gameScreen[hidden],#homeScreen[hidden]{display:none!important}
+.game-top-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.game-category{font-size:12px;color:#c3c9ed;margin:8px 0 0}
+@media(max-width:400px){.home-screen{padding:20px}.home-btn{width:100%}}
+
+</style>
+</head>
+
+<body>
+
+<section id="homeScreen" class="home-screen">
+    <div class="hero-icon">🎮</div>
+    <h1>3D HANGMAN</h1>
+    <p class="subtitle">Choose your challenge. Guess the word. Save the cartoon!</p>
+
+    <div class="category-panel">
+        <label for="categorySelect">🗂️ WORD CATEGORY</label>
+        <select id="categorySelect">
+            <option value="All">🌟 All Categories</option>
+            <option value="Animals">🐾 Animals</option>
+            <option value="Birds">🦜 Birds</option>
+            <option value="Gen Z Words">💬 Gen Z Words</option>
+            <option value="Places">🌍 Places</option>
+            <option value="Fruits & Vegetables">🍎 Fruits & Vegetables</option>
+            <option value="Food & Drinks">🍕 Food & Drinks</option>
+            <option value="Sports & Games">🏏 Sports & Games</option>
+            <option value="Technology">💻 Technology</option>
+            <option value="Nature & Space">🌌 Nature & Space</option>
+        </select>
+        <p class="category-note">Your selected category decides which words appear during the game.</p>
+    </div>
+
+    <div class="home-buttons">
+        <button class="home-btn start-btn" onclick="startGame()">▶ START GAME</button>
+        <button class="home-btn help-btn" onclick="showHowToPlay()">❔ HOW TO PLAY</button>
+    </div>
+    <div style="margin-top:16px">
+        <button class="action sound" onclick="toggleSound()" id="homeSoundBtn">🔊 Sound ON</button>
+    </div>
+    <div class="footer">3D Cartoon Edition | Pick a category and have fun!</div>
+</section>
+
+
+<section id="gameScreen" hidden>
+<div class="game">
+
+<h1>🎮 3D HANGMAN</h1>
+<p class="subtitle">Guess the word. Save the cartoon!</p>
+<p class="game-category">WORD CATEGORY: <strong id="activeCategory">All</strong></p>
+
+<div class="stats">
+    <div class="stat">
+        <span>❤️ LIVES</span>
+        <strong id="lives">6</strong>
+    </div>
+    <div class="stat">
+        <span>⭐ CORRECT</span>
+        <strong id="score">0</strong>
+    </div>
+    <div class="stat">
+        <span>❌ WRONG</span>
+        <strong id="mistakes">0</strong>
+    </div>
+</div>
+
+<div class="scene">
+
+<svg viewBox="0 0 340 280">
+
+<defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffe09b"/>
+        <stop offset="45%" stop-color="#bb7839"/>
+        <stop offset="100%" stop-color="#70401d"/>
+    </linearGradient>
+
+    <radialGradient id="skin" cx="30%" cy="25%">
+        <stop offset="0%" stop-color="#ffe5c2"/>
+        <stop offset="65%" stop-color="#eeb17c"/>
+        <stop offset="100%" stop-color="#b96c43"/>
+    </radialGradient>
+
+    <linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#67e8ff"/>
+        <stop offset="50%" stop-color="#268bd8"/>
+        <stop offset="100%" stop-color="#17418e"/>
+    </linearGradient>
+
+    <linearGradient id="pants" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#7f91ed"/>
+        <stop offset="100%" stop-color="#303c94"/>
+    </linearGradient>
+
+    <filter id="shadow">
+        <feGaussianBlur stdDeviation="3"/>
+    </filter>
+</defs>
+
+<!-- Ground shadow -->
+<ellipse cx="170" cy="253" rx="115" ry="9"
+         fill="#000" opacity=".3" filter="url(#shadow)"/>
+
+<!-- 3D wooden gallows -->
+<path class="wood" d="M35 245 L290 245"/>
+<path class="wood" d="M80 245 L80 25"/>
+<path class="wood" d="M80 25 L205 25"/>
+<path class="wood" d="M205 25 L205 48"/>
+
+<!-- Wood highlights -->
+<path d="M73 235 V35 M86 30 H197"
+      stroke="#ffe7b0" stroke-width="2" opacity=".4"
+      fill="none"/>
+
+<!-- Rope -->
+<path class="rope" d="M205 48 V85"/>
+
+<!-- Cartoon character -->
+<g id="character" class="character">
+
+    <!-- Head -->
+    <g id="head" class="part">
+        <circle cx="205" cy="105" r="26"
+                fill="url(#skin)"
+                stroke="#a76343" stroke-width="2"/>
+
+        <!-- Hair -->
+        <path d="M181 98 Q179 70 207 75
+                 Q231 74 230 99
+                 Q219 87 205 91
+                 Q192 87 181 98"
+              fill="#51301e"/>
+
+        <!-- Eyes -->
+        <ellipse cx="196" cy="105" rx="3" ry="4" fill="#38251e"/>
+        <ellipse cx="215" cy="105" rx="3" ry="4" fill="#38251e"/>
+
+        <!-- Smile -->
+        <path d="M198 117 Q205 124 213 117"
+              stroke="#8a392d" stroke-width="2.5"
+              fill="none" stroke-linecap="round"/>
+
+        <!-- Cheeks -->
+        <ellipse cx="188" cy="114" rx="5" ry="3"
+                 fill="#f58e83" opacity=".55"/>
+        <ellipse cx="222" cy="114" rx="5" ry="3"
+                 fill="#f58e83" opacity=".55"/>
+    </g>
+
+    <!-- Body -->
+    <g id="body" class="part">
+        <path d="M187 130 Q205 123 223 130
+                 L229 173 Q205 184 181 173 Z"
+              fill="url(#shirt)"
+              stroke="#164c91" stroke-width="2"/>
+        <path d="M194 132 L205 146 L216 132"
+              fill="none" stroke="#b6efff"
+              stroke-width="3" opacity=".7"/>
+        <path d="M188 140 L222 140"
+              stroke="#ffffff" opacity=".15" stroke-width="3"/>
+    </g>
+
+    <!-- Left arm -->
+    <g id="armL" class="part">
+        <path d="M187 137 L168 163 L177 178"
+              fill="none" stroke="#287ac1"
+              stroke-width="12" stroke-linecap="round"/>
+        <path d="M177 178 L179 184"
+              stroke="url(#skin)" stroke-width="10"
+              stroke-linecap="round"/>
+    </g>
+
+    <!-- Right arm -->
+    <g id="armR" class="part">
+        <path d="M223 137 L241 163 L231 178"
+              fill="none" stroke="#287ac1"
+              stroke-width="12" stroke-linecap="round"/>
+        <path d="M231 178 L229 184"
+              stroke="url(#skin)" stroke-width="10"
+              stroke-linecap="round"/>
+    </g>
+
+    <!-- Left leg -->
+    <g id="legL" class="part">
+        <path d="M194 176 L188 214 L183 232"
+              fill="none" stroke="url(#pants)"
+              stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="179" cy="237" rx="12" ry="7"
+                 fill="#f5c56e"/>
+    </g>
+
+    <!-- Right leg -->
+    <g id="legR" class="part">
+        <path d="M215 176 L221 214 L226 232"
+              fill="none" stroke="url(#pants)"
+              stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="230" cy="237" rx="12" ry="7"
+                 fill="#f5c56e"/>
+    </g>
+
+</g>
+
+<!-- Rope loop around character -->
+<path id="neckRope" d="M205 85 Q205 78 215 80"
+      stroke="#d9bb80" stroke-width="3"
+      fill="none" opacity="0"/>
+
+</svg>
+</div>
+
+<div id="word">_ _ _ _ _ _ _ _</div>
+<p id="message">Choose a letter to start!</p>
+
+<div class="keyboard" id="keyboard"></div>
+
+<div class="actions">
+    <button class="action new-game" onclick="newGame()">
+        🔄 New Game
+    </button>
+    <button class="action sound" onclick="toggleSound()" id="soundBtn">
+        🔊 Sound ON
+    </button>
+    <button class="action" style="background:linear-gradient(135deg,#6875a8,#424c7e)" onclick="goHome()">
+        🏠 Home
+    </button>
+</div>
+
+<div class="footer">
+    3D Cartoon Edition | Made with ❤️
+</div>
+
+</div>
+</section>
+
+<script>
+
+const wordCategories = {
+    "Animals": ["TIGER","LION","ELEPHANT","GIRAFFE","ZEBRA","MONKEY","RABBIT","DOLPHIN","PANDA","KANGAROO","LEOPARD","CHEETAH","CAMEL","WOLF","FOX","OTTER","KOALA","PENGUIN"],
+    "Birds": ["EAGLE","PARROT","SPARROW","PEACOCK","PIGEON","OWL","FALCON","ROBIN","SWAN","FLAMINGO","TOUCAN","KINGFISHER","OSTRICH","PELICAN","WOODPECKER"],
+    "Gen Z Words": ["RIZZ","DELULU","AURA","BET","CAP","SUS","MID","ATE","GOAT","COOKED","SIGMA","SKIBIDI","DRIP","VIBE","FLEX","SLAY","UNC","MOGGING","WHIMSY","MAXXING"],
+    "Places": ["LAHORE","KARACHI","ISLAMABAD","LONDON","PARIS","TOKYO","DUBAI","TURKEY","CANADA","BRAZIL","MALDIVES","MOUNTAIN","DESERT","ISLAND","VILLAGE","SCHOOL","MUSEUM"],
+    "Fruits & Vegetables": ["APPLE","MANGO","BANANA","ORANGE","GRAPES","PEACH","PAPAYA","CHERRY","POTATO","CARROT","ONION","TOMATO","SPINACH","CUCUMBER","PUMPKIN","BROCCOLI","PINEAPPLE","STRAWBERRY"],
+    "Food & Drinks": ["PIZZA","BURGER","BIRYANI","NOODLES","SANDWICH","PANCAKE","WAFFLE","POPCORN","CHOCOLATE","COOKIE","LEMONADE","MILKSHAKE","CUPCAKE","PASTA","SAMOSA","KEBAB"],
+    "Sports & Games": ["CRICKET","FOOTBALL","HOCKEY","TENNIS","BADMINTON","VOLLEYBALL","BASKETBALL","CHESS","SWIMMING","CYCLING","SKATING","BASEBALL","RUGBY"],
+    "Technology": ["COMPUTER","PYTHON","JAVASCRIPT","NETWORK","HARDWARE","SOFTWARE","PROCESSOR","KEYBOARD","INTERNET","ROBOT","TABLET","WEBSITE","ETHERNET","DATABASE","CODING"],
+    "Nature & Space": ["RAINBOW","FOREST","JUNGLE","OCEAN","PLANET","GALAXY","SATURN","JUPITER","VOLCANO","THUNDER","SUNSHINE","CLOUD","FLOWER","RIVER","WATERFALL"],
+    "All": []
+};
+wordCategories.All = [...new Set(Object.entries(wordCategories).filter(([name]) => name !== "All").flatMap(([, list]) => list))];
+let selectedCategory = "All";
+
+const parts = [
+    "head",
+    "body",
+    "armL",
+    "armR",
+    "legL",
+    "legR"
+];
+
+let selectedWord;
+let guessed = [];
+let wrong = 0;
+let soundEnabled = true;
+let audioContext;
+
+function playSound(type) {
+
+    if (!soundEnabled) return;
+
+    try {
+        audioContext ||= new (
+            window.AudioContext ||
+            window.webkitAudioContext
+        )();
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
+        }
+
+        const sounds = {
+            correct: [660, 880],
+            wrong: [220, 150],
+            win: [523, 659, 784, 1046],
+            lose: [392, 294, 196]
+        };
+
+        sounds[type].forEach((frequency, i) => {
+
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            oscillator.type = "sine";
+            oscillator.frequency.value = frequency;
+
+            const time = audioContext.currentTime + i * 0.13;
+
+            gain.gain.setValueAtTime(.12, time);
+            gain.gain.exponentialRampToValueAtTime(
+                .001, time + .22
+            );
+
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+
+            oscillator.start(time);
+            oscillator.stop(time + .23);
+        });
+
+    } catch (e) {
+        console.log("Audio unavailable");
+    }
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+
+    const label = soundEnabled ? "🔊 Sound ON" : "🔇 Sound OFF";
+    document.getElementById("soundBtn").innerText = label;
+    document.getElementById("homeSoundBtn").innerText = label;
+}
+
+function createKeyboard() {
+
+    const keyboard = document.getElementById("keyboard");
+    keyboard.innerHTML = "";
+
+    for (let i = 65; i <= 90; i++) {
+
+        const letter = String.fromCharCode(i);
+        const button = document.createElement("button");
+
+        button.innerText = letter;
+        button.id = "key-" + letter;
+
+        button.onclick = () => guessLetter(letter);
+
+        keyboard.appendChild(button);
+    }
+}
+
+function guessLetter(letter) {
+
+    if (guessed.includes(letter) || gameFinished()) return;
+
+    guessed.push(letter);
+
+    const button = document.getElementById("key-" + letter);
+
+    button.disabled = true;
+
+    if (selectedWord.includes(letter)) {
+
+        button.classList.add("correct");
+        playSound("correct");
+
+        document.getElementById("message").innerText =
+            "✨ Great! Correct letter!";
+
+    } else {
+
+        button.classList.add("wrong");
+        wrong++;
+
+        playSound("wrong");
+
+        document.getElementById("message").innerText =
+            "Oops! Wrong guess!";
+
+        showCharacter();
+    }
+
+    updateGame();
+}
+
+function showCharacter() {
+
+    if (wrong > 0) {
+        document.getElementById("neckRope").style.opacity = "1";
+    }
+
+    const part = document.getElementById(parts[wrong - 1]);
+
+    if (part) {
+        part.classList.add("show");
+    }
+}
+
+function gameFinished() {
+
+    return wrong >= 6 ||
+        [...selectedWord].every(letter =>
+            guessed.includes(letter)
+        );
+}
+
+function updateGame() {
+
+    const display = [...selectedWord].map(letter =>
+        guessed.includes(letter) ? letter : "_"
+    ).join(" ");
+
+    document.getElementById("word").innerText = display;
+
+    document.getElementById("lives").innerText = 6 - wrong;
+
+    document.getElementById("mistakes").innerText = wrong;
+
+    document.getElementById("score").innerText =
+        guessed.filter(letter =>
+            selectedWord.includes(letter)
+        ).length;
+
+    checkResult();
+}
+
+function checkResult() {
+
+    const won = [...selectedWord].every(letter =>
+        guessed.includes(letter)
+    );
+
+    if (won) {
+
+        document.getElementById("message").innerText =
+            "🎉 AMAZING! YOU SAVED THE CHARACTER!";
+
+        playSound("win");
+        disableKeyboard();
+
+    } else if (wrong >= 6) {
+
+        document.getElementById("message").innerText =
+            "💀 GAME OVER! The word was " + selectedWord;
+
+        document.getElementById("word").innerText =
+            [...selectedWord].join(" ");
+
+        playSound("lose");
+        disableKeyboard();
+    }
+}
+
+function disableKeyboard() {
+
+    document.querySelectorAll(".keyboard button")
+        .forEach(button => button.disabled = true);
+}
+
+function newGame() {
+
+    const words = wordCategories[selectedCategory] || wordCategories.All;
+    let next;
+
+    do {
+        next = words[Math.floor(Math.random() * words.length)];
+    } while (next === selectedWord && words.length > 1);
+
+    selectedWord = next;
+    guessed = [];
+    wrong = 0;
+
+    parts.forEach(id => {
+        document.getElementById(id).classList.remove("show");
+    });
+
+    document.getElementById("neckRope").style.opacity = "0";
+
+    document.getElementById("message").innerText =
+        "Choose a letter to save the character!";
+
+    createKeyboard();
+    updateGame();
+}
+
+function startGame() {
+    selectedCategory = document.getElementById("categorySelect").value;
+    document.getElementById("activeCategory").innerText = selectedCategory;
+    document.getElementById("homeScreen").hidden = true;
+    document.getElementById("gameScreen").hidden = false;
+    selectedWord = null;
+    newGame();
+}
+
+function goHome() {
+    document.getElementById("gameScreen").hidden = true;
+    document.getElementById("homeScreen").hidden = false;
+}
+
+function showHowToPlay() {
+    alert("HOW TO PLAY\n\n1. Choose a word category.\n2. Press START GAME.\n3. Guess one letter at a time using the keyboard.\n4. You have 6 lives.\n5. Guess the word before all the cartoon parts appear!");
+}
+
+document.addEventListener("keydown", event => {
+
+    const letter = event.key.toUpperCase();
+
+    if (/^[A-Z]$/.test(letter)) {
+        guessLetter(letter);
+    }
+});
+
+// The game starts from the home page. Select a category and press START GAME.
+</script>
+
+</body>
+</html>
